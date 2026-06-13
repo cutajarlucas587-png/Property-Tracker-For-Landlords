@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropWise — Property Management Platform</title>
+  <script src="https://artifactcdn.diabrowser.engineering/ajax/libs/Chart.js/chart.umd.js"></script>
+  <style>
+    :root {
+      --bg: #f8f9fb;
+      --surface: #ffffff;
+      --surface-hover: #f1f3f7;
+      --border: #e2e6ee;
+      --border-light: #eef1f6;
+      --text: #0f1729;
+      --text-secondary: #5b6477;
+      --text-muted: #8b95a8;
+      --primary: #1e293b;
+      --primary-hover: #334155;
+      --accent: #059669;
+      --accent-bg: rgba(5,150,105,0.08);
+      --red: #dc2626;
+      --red-bg: rgba(220,38,38,0.08);
+      --amber: #d97706;
+      --amber-bg: rgba(217,119,6,0.08);
+      --blue: #2563eb;
+      --blue-bg: rgba(37,99,235,0.08);
+      --purple: #7c3aed;
+      --purple-bg: rgba(124,58,237,0.08);
+      --sidebar-width: 260px;
+      --sidebar-collapsed: 72px;
+      --header-height: 64px;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow: 0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.07);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
+      --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+    }
+    [data-theme="dark"] {
+      --bg: #0b0f1a; --surface: #131825; --surface-hover: #1a2035;
+      --border: #1f2940; --border-light: #1a2237;
+      --text: #e8ecf4; --text-secondary: #8b95b0; --text-muted: #5b667f;
+      --primary: #c8d2e0; --primary-hover: #e0e8f0;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.2); --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.3); --shadow-lg: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--text);line-height:1.5;overflow:hidden;height:100vh;}
+
+    /* SIDEBAR */
+    .sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-width);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:width var(--transition);}
+    .sidebar.collapsed{width:var(--sidebar-collapsed);}
+    .sidebar-header{height:var(--header-height);display:flex;align-items:center;padding:0 20px;border-bottom:1px solid var(--border);gap:12px;flex-shrink:0;}
+    .sidebar-logo{width:32px;height:32px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .sidebar-logo svg{color:white;}
+    .sidebar-brand{font-size:17px;font-weight:600;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;}
+    .collapsed .sidebar-brand{display:none;}
+    .sidebar-nav{flex:1;padding:12px;overflow-y:auto;}
+    .nav-section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);padding:16px 12px 6px;}
+    .collapsed .nav-section-label{display:none;}
+    .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text-secondary);font-size:14px;font-weight:500;transition:all var(--transition);white-space:nowrap;}
+    .nav-item:hover{background:var(--surface-hover);color:var(--text);}
+    .nav-item.active{background:var(--primary);color:white;}
+    .nav-item svg{width:20px;height:20px;flex-shrink:0;}
+    .nav-item .nav-label{overflow:hidden;}
+    .collapsed .nav-label{display:none;}
+    .nav-item .badge{margin-left:auto;background:var(--red);color:white;font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;min-width:20px;text-align:center;}
+    .collapsed .badge{display:none;}
+    .sidebar-footer{padding:12px;border-top:1px solid var(--border);flex-shrink:0;}
+    .sidebar-toggle{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text-muted);font-size:13px;border:none;background:none;width:100%;transition:all var(--transition);}
+    .sidebar-toggle:hover{background:var(--surface-hover);color:var(--text);}
+    .sidebar-toggle svg{width:20px;height:20px;flex-shrink:0;}
+    .collapsed .toggle-label{display:none;}
+
+    /* ACCOUNT SWITCHER */
+    .account-switcher{padding:12px;border-top:1px solid var(--border);flex-shrink:0;position:relative;}
+    .account-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;transition:all var(--transition);}
+    .account-btn:hover{background:var(--surface-hover);border-color:var(--text-muted);}
+    .account-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:600;flex-shrink:0;}
+    .account-info{flex:1;text-align:left;overflow:hidden;}
+    .account-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .account-role{font-size:11px;color:var(--text-muted);}
+    .account-chevron{color:var(--text-muted);flex-shrink:0;}
+    .account-chevron svg{width:16px;height:16px;}
+    .collapsed .account-info,.collapsed .account-chevron{display:none;}
+    .account-dropdown{position:absolute;bottom:calc(100% + 4px);left:12px;right:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-lg);z-index:200;display:none;overflow:hidden;}
+    .account-dropdown.open{display:block;}
+    .account-dropdown-header{padding:12px 14px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);border-bottom:1px solid var(--border);}
+    .account-option{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;transition:background var(--transition);}
+    .account-option:hover{background:var(--surface-hover);}
+    .account-option.active{background:var(--accent-bg);}
+    .account-option .account-name{font-size:13px;}
+    .account-option .account-role{font-size:11px;color:var(--text-muted);}
+    .account-option-check{margin-left:auto;color:var(--accent);display:none;}
+    .account-option.active .account-option-check{display:block;}
+    .account-add{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;border-top:1px solid var(--border);color:var(--text-secondary);font-size:13px;font-weight:500;transition:background var(--transition);}
+    .account-add:hover{background:var(--surface-hover);}
+    .account-add svg{width:16px;height:16px;}
+
+    /* MAIN */
+    .main-content{margin-left:var(--sidebar-width);height:100vh;display:flex;flex-direction:column;transition:margin-left var(--transition);}
+    .sidebar.collapsed~.main-content{margin-left:var(--sidebar-collapsed);}
+
+    /* TOPBAR */
+    .topbar{height:var(--header-height);border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:0 28px;flex-shrink:0;}
+    .topbar-left{display:flex;align-items:center;gap:16px;}
+    .topbar-title{font-size:18px;font-weight:600;letter-spacing:-0.3px;}
+    .topbar-right{display:flex;align-items:center;gap:8px;}
+    .topbar-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all var(--transition);}
+    .topbar-btn:hover{background:var(--surface-hover);border-color:var(--text-muted);}
+    .topbar-btn.primary{background:var(--primary);color:white;border:1px solid var(--primary);}
+    .topbar-btn.primary:hover{background:var(--primary-hover);}
+    .topbar-btn svg{width:16px;height:16px;}
+    .icon-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--text-secondary);transition:all var(--transition);position:relative;}
+    .icon-btn:hover{background:var(--surface-hover);color:var(--text);}
+    .icon-btn svg{width:18px;height:18px;}
+
+    /* PAGE */
+    .page-area{flex:1;overflow-y:auto;padding:28px;}
+    .page{display:none;}.page.active{display:block;}
+
+    /* CARDS */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow-sm);}
+    .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .card-title{font-size:14px;font-weight:600;color:var(--text);}
+    .card-subtitle{font-size:12px;color:var(--text-muted);margin-top:2px;}
+
+    /* METRICS */
+    .metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+    .metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow-sm);transition:all var(--transition);}
+    .metric-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);}
+    .metric-label{font-size:12px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+    .metric-label .icon{width:28px;height:28px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;}
+    .metric-label .icon svg{width:15px;height:15px;}
+    .metric-value{font-size:28px;font-weight:700;letter-spacing:-1px;line-height:1.2;}
+    .metric-sub{font-size:12px;color:var(--text-muted);margin-top:4px;}
+
+    /* GRIDS */
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+    .grid-3-1{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:24px;}
+
+    /* TABLE */
+    .data-table{width:100%;border-collapse:collapse;}
+    .data-table th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);border-bottom:1px solid var(--border);background:var(--bg);}
+    .data-table td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--border-light);color:var(--text);}
+    .data-table tbody tr{transition:background var(--transition);cursor:pointer;}
+    .data-table tbody tr:hover{background:var(--surface-hover);}
+
+    /* STATUS */
+    .status{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500;}
+    .status-dot{width:6px;height:6px;border-radius:50%;}
+    .status.active{background:var(--accent-bg);color:var(--accent);}.status.active .status-dot{background:var(--accent);}
+    .status.warning{background:var(--amber-bg);color:var(--amber);}.status.warning .status-dot{background:var(--amber);}
+    .status.critical{background:var(--red-bg);color:var(--red);}.status.critical .status-dot{background:var(--red);}
+    .status.info{background:var(--blue-bg);color:var(--blue);}.status.info .status-dot{background:var(--blue);}
+
+    /* TAGS */
+    .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.3px;}
+    .tag.critical{background:var(--red-bg);color:var(--red);}
+    .tag.preventative{background:var(--amber-bg);color:var(--amber);}
+    .tag.routine{background:var(--blue-bg);color:var(--blue);}
+
+    /* TABS */
+    .tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+    .tab{padding:10px 16px;font-size:13px;font-weight:500;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all var(--transition);}
+    .tab:hover{color:var(--text);}.tab.active{color:var(--text);border-bottom-color:var(--primary);}
+
+    /* FILTER BAR */
+    .filter-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+    .search-wrap{flex:1;position:relative;}
+    .search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text-muted);pointer-events:none;}
+    .search-input{width:100%;padding:9px 14px 9px 36px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--surface);color:var(--text);transition:border-color var(--transition);}
+    .search-input:focus{outline:none;border-color:var(--primary);}
+    .filter-btn{padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;font-weight:500;background:var(--surface);color:var(--text-secondary);cursor:pointer;display:flex;align-items:center;gap:6px;transition:all var(--transition);}
+    .filter-btn:hover{background:var(--surface-hover);border-color:var(--text-muted);}
+    .filter-btn svg{width:16px;height:16px;}
+
+    /* PROPERTY CARDS */
+    .property-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+    .property-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;cursor:pointer;transition:all var(--transition);}
+    .property-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
+    .property-img{height:140px;position:relative;display:flex;align-items:flex-end;padding:14px;}
+    .property-status-badge{position:absolute;top:12px;right:12px;}
+    .property-info{padding:16px;}
+    .property-name{font-size:15px;font-weight:600;margin-bottom:4px;}
+    .property-addr{font-size:13px;color:var(--text-secondary);margin-bottom:12px;}
+    .property-stats{display:flex;gap:16px;}
+    .property-stat-label{font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.3px;}
+    .property-stat-val{font-size:15px;font-weight:600;margin-top:2px;}
+
+    /* CHECKLIST */
+    .checklist-item{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border-light);}
+    .checklist-item:last-child{border-bottom:none;}
+    .check-box{width:22px;height:22px;border:2px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all var(--transition);flex-shrink:0;}
+    .check-box.checked{background:var(--accent);border-color:var(--accent);}
+    .check-box.checked svg{display:block;}.check-box svg{display:none;color:white;width:14px;height:14px;}
+    .checklist-info{flex:1;}
+    .checklist-title{font-size:14px;font-weight:500;}
+    .checklist-meta{font-size:12px;color:var(--text-muted);margin-top:2px;}
+    .checklist-item.completed .checklist-title{text-decoration:line-through;color:var(--text-muted);}
+
+    /* MODAL */
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000;opacity:0;pointer-events:none;transition:opacity var(--transition);}
+    .modal-overlay.visible{opacity:1;pointer-events:all;}
+    .modal{background:var(--surface);border-radius:12px;box-shadow:var(--shadow-lg);width:520px;max-height:85vh;overflow-y:auto;transform:scale(0.95) translateY(10px);transition:transform var(--transition);}
+    .modal-overlay.visible .modal{transform:scale(1) translateY(0);}
+    .modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border);}
+    .modal-title{font-size:16px;font-weight:600;}
+    .modal-close{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:none;cursor:pointer;border-radius:var(--radius-sm);color:var(--text-muted);transition:all var(--transition);}
+    .modal-close:hover{background:var(--surface-hover);color:var(--text);}
+    .modal-body{padding:24px;}
+    .form-group{margin-bottom:16px;}
+    .form-label{display:block;font-size:13px;font-weight:500;margin-bottom:6px;color:var(--text-secondary);}
+    .form-input,.form-select,.form-textarea{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:14px;background:var(--surface);color:var(--text);transition:border-color var(--transition);font-family:inherit;}
+    .form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--primary);}
+    .form-textarea{min-height:80px;resize:vertical;}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid var(--border);}
+    .btn{padding:9px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:all var(--transition);}
+    .btn:hover{background:var(--surface-hover);}
+    .btn.primary{background:var(--primary);color:white;border-color:var(--primary);}
+    .btn.primary:hover{background:var(--primary-hover);}
+
+    /* CHART */
+    .chart-container{position:relative;}
+
+    /* TOAST */
+    .toast-container{position:fixed;bottom:24px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:8px;}
+    .toast{background:var(--primary);color:white;padding:12px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;box-shadow:var(--shadow-lg);transform:translateX(120%);transition:transform 0.3s cubic-bezier(0.4,0,0.2,1);display:flex;align-items:center;gap:8px;}
+    .toast.visible{transform:translateX(0);}.toast.success{background:var(--accent);}
+    .toast svg{width:16px;height:16px;flex-shrink:0;}
+
+    /* EMPTY STATE */
+    .empty-state{text-align:center;padding:48px 24px;color:var(--text-muted);}
+    .empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:0.3;}
+    .empty-state h3{font-size:15px;font-weight:600;color:var(--text-secondary);margin-bottom:4px;}
+    .empty-state p{font-size:13px;margin-bottom:16px;}
+
+    /* DETAIL PANEL */
+    .detail-panel{position:fixed;right:-480px;top:0;bottom:0;width:480px;background:var(--surface);border-left:1px solid var(--border);z-index:200;transition:right 0.3s cubic-bezier(0.4,0,0.2,1);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;}
+    .detail-panel.open{right:0;}
+    .detail-panel-header{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--border);flex-shrink:0;}
+    .detail-panel-body{flex:1;overflow-y:auto;padding:24px;}
+    .detail-section{margin-bottom:24px;}
+    .detail-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:12px;}
+    .detail-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-light);font-size:13px;}
+    .detail-row-label{color:var(--text-secondary);}.detail-row-value{font-weight:500;}
+
+    /* QUICK ACTIONS */
+    .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+    .quick-action-btn{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);cursor:pointer;transition:all var(--transition);}
+    .quick-action-btn:hover{background:var(--surface-hover);border-color:var(--text-muted);transform:translateY(-1px);}
+    .quick-action-btn .qa-icon{width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;}
+    .quick-action-btn .qa-icon svg{width:18px;height:18px;}
+    .qa-label{font-size:13px;font-weight:500;}
+    .qa-sub{font-size:11px;color:var(--text-muted);margin-top:1px;}
+
+    /* ACTIVITY */
+    .activity-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border-light);}
+    .activity-item:last-child{border-bottom:none;}
+    .activity-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .activity-icon svg{width:14px;height:14px;}
+    .activity-icon.green{background:var(--accent-bg);color:var(--accent);}
+    .activity-icon.blue{background:var(--blue-bg);color:var(--blue);}
+    .activity-icon.amber{background:var(--amber-bg);color:var(--amber);}
+    .activity-icon.red{background:var(--red-bg);color:var(--red);}
+    .activity-text{font-size:13px;flex:1;}
+    .activity-text strong{font-weight:600;}
+    .activity-time{font-size:12px;color:var(--text-muted);margin-top:2px;}
+
+    /* DELETE BTN */
+    .del-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:none;background:none;cursor:pointer;border-radius:var(--radius-sm);color:var(--text-muted);transition:all var(--transition);}
+    .del-btn:hover{background:var(--red-bg);color:var(--red);}
+
+    /* SETTINGS FORM */
+    .settings-section{margin-bottom:24px;}
+    .settings-section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-muted);margin-bottom:12px;}
+    .settings-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border-light);}
+    .settings-row-label{font-size:14px;font-weight:500;}
+    .settings-row-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}::-webkit-scrollbar-thumb:hover{background:var(--text-muted);}
+
+    @media(max-width:1100px){.metrics-grid{grid-template-columns:repeat(2,1fr);}.property-grid{grid-template-columns:repeat(2,1fr);}.grid-2,.grid-3-1{grid-template-columns:1fr;}}
+
+    /* COLORS for property cards */
+    .pcolor-0{background:linear-gradient(135deg,#667eea,#764ba2);}
+    .pcolor-1{background:linear-gradient(135deg,#f093fb,#f5576c);}
+    .pcolor-2{background:linear-gradient(135deg,#4facfe,#00f2fe);}
+    .pcolor-3{background:linear-gradient(135deg,#43e97b,#38f9d7);}
+    .pcolor-4{background:linear-gradient(135deg,#fa709a,#fee140);}
+    .pcolor-5{background:linear-gradient(135deg,#a18cd1,#fbc2eb);}
+    .pcolor-6{background:linear-gradient(135deg,#ffecd2,#fcb69f);}
+    .pcolor-7{background:linear-gradient(135deg,#a1c4fd,#c2e9fb);}
+  </style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+    <span class="sidebar-brand">PropWise</span>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <div class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="4" rx="1"/><rect x="14" y="11" width="7" height="10" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      <span class="nav-label">Dashboard</span>
+    </div>
+    <div class="nav-section-label">Management</div>
+    <div class="nav-item" data-page="expenses" onclick="navigateTo('expenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span class="nav-label">Expenses & Income</span>
+    </div>
+    <div class="nav-item" data-page="properties" onclick="navigateTo('properties')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span class="nav-label">Properties</span>
+      <span class="badge" id="propBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-item" data-page="tenants" onclick="navigateTo('tenants')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="nav-label">Tenants & Leases</span>
+    </div>
+    <div class="nav-item" data-page="maintenance" onclick="navigateTo('maintenance')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      <span class="nav-label">Maintenance</span>
+      <span class="badge" id="maintBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-section-label">System</div>
+    <div class="nav-item" data-page="settings" onclick="navigateTo('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span class="nav-label">Settings</span>
+    </div>
+  </div>
+
+  <!-- ACCOUNT SWITCHER -->
+  <div class="account-switcher">
+    <div class="account-dropdown" id="accountDropdown">
+      <div class="account-dropdown-header">Switch Account</div>
+      <div id="accountList"></div>
+      <div class="account-add" onclick="openModal('account')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Add Account
+      </div>
+    </div>
+    <button class="account-btn" onclick="toggleAccountDropdown()">
+      <div class="account-avatar" id="activeAccountAvatar" style="background:linear-gradient(135deg,#667eea,#764ba2)">P</div>
+      <div class="account-info">
+        <div class="account-name" id="activeAccountName">Personal Portfolio</div>
+        <div class="account-role" id="activeAccountRole">Owner</div>
+      </div>
+      <div class="account-chevron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></div>
+    </button>
+  </div>
+
+  <div class="sidebar-footer">
+    <button class="sidebar-toggle" onclick="toggleSidebar()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+      <span class="toggle-label">Collapse</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main-content">
+  <div class="topbar">
+    <div class="topbar-left"><h1 class="topbar-title" id="pageTitle">Dashboard</h1></div>
+    <div class="topbar-right">
+      <button class="topbar-btn" onclick="toggleTheme()">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="themeLabel">Dark</span>
+      </button>
+      <div class="icon-btn" onclick="showToast('No new notifications','')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div class="icon-btn" style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#667eea,#764ba2);border:none;color:white;font-size:13px;font-weight:600;" id="topAvatar">P</div>
+    </div>
+  </div>
+
+  <div class="page-area">
+
+    <!-- ═══════ DASHBOARD ═══════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label"><div class="icon" style="background:var(--accent-bg);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>Total Revenue</div>
+          <div class="metric-value" id="dashRevenue" style="color:var(--accent)">£0</div>
+          <div class="metric-sub" id="dashRevenueSub">No income recorded yet</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label"><div class="icon" style="background:var(--red-bg);color:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/></svg></div>Total Expenses</div>
+          <div class="metric-value" id="dashExpenses">£0</div>
+          <div class="metric-sub" id="dashExpensesSub">No expenses recorded yet</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label"><div class="icon" style="background:var(--blue-bg);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>Properties</div>
+          <div class="metric-value" id="dashProperties">0</div>
+          <div class="metric-sub" id="dashPropertiesSub">Add your first property</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label"><div class="icon" style="background:var(--amber-bg);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>Open Tasks</div>
+          <div class="metric-value" id="dashTasks">0</div>
+          <div class="metric-sub" id="dashTasksSub">No maintenance requests</div>
+        </div>
+      </div>
+      <div class="grid-3-1">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Cash Flow Trend</div><div class="card-subtitle">Income vs expenses over time</div></div></div>
+          <div class="chart-container" style="height:260px"><canvas id="cashflowChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Quick Actions</div><div class="card-subtitle">Get started</div></div></div>
+          <div class="quick-actions">
+            <div class="quick-action-btn" onclick="openModal('expense')">
+              <div class="qa-icon" style="background:var(--accent-bg);color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+              <div><div class="qa-label">Add Expense</div><div class="qa-sub">Log transaction</div></div>
+            </div>
+            <div class="quick-action-btn" onclick="openModal('tenant')">
+              <div class="qa-icon" style="background:var(--blue-bg);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+              <div><div class="qa-label">New Tenant</div><div class="qa-sub">Add lease</div></div>
+            </div>
+            <div class="quick-action-btn" onclick="openModal('maintenance')">
+              <div class="qa-icon" style="background:var(--amber-bg);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+              <div><div class="qa-label">Maintenance</div><div class="qa-sub">Log request</div></div>
+            </div>
+            <div class="quick-action-btn" onclick="openModal('property')">
+              <div class="qa-icon" style="background:var(--purple-bg);color:var(--purple)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+              <div><div class="qa-label">Add Property</div><div class="qa-sub">New listing</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Expense Breakdown</div><div class="card-subtitle">Distribution by category</div></div></div>
+          <div id="donutWrap"><div class="chart-container" style="height:260px"><canvas id="expenseDonut"></canvas></div></div>
+          <div id="donutEmpty" class="empty-state" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><h3>No expenses yet</h3><p>Add transactions to see your breakdown</p></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">Recent Activity</div><div class="card-subtitle">Latest updates</div></div></div>
+          <div id="activityFeed">
+            <div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><h3>No activity yet</h3><p>Actions you take will appear here</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ EXPENSES ═══════ -->
+    <div class="page" id="page-expenses">
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Net Cash Flow</div><div class="metric-value" id="expNet" style="color:var(--accent)">£0</div><div class="metric-sub">Income minus expenses</div></div>
+        <div class="metric-card"><div class="metric-label">Total Income</div><div class="metric-value" id="expIncome">£0</div><div class="metric-sub">All income entries</div></div>
+        <div class="metric-card"><div class="metric-label">Total Expenses</div><div class="metric-value" id="expExpenses">£0</div><div class="metric-sub">All expense entries</div></div>
+        <div class="metric-card"><div class="metric-label">Transactions</div><div class="metric-value" id="expCount">0</div><div class="metric-sub">Total logged</div></div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this)">All Transactions</div>
+        <div class="tab" onclick="switchTab(this)">Income</div>
+        <div class="tab" onclick="switchTab(this)">Expenses</div>
+      </div>
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" class="search-input" placeholder="Search transactions..." id="expenseSearch" oninput="renderExpenses()">
+        </div>
+        <button class="filter-btn" onclick="sortExpenses()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>Sort</button>
+        <button class="topbar-btn primary" onclick="openModal('expense')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          Add Transaction
+        </button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="data-table"><thead><tr>
+          <th style="width:120px">Date</th><th>Description</th><th>Property</th><th>Category</th><th style="text-align:right">Amount</th><th style="width:50px"></th>
+        </tr></thead><tbody id="expenseTableBody"></tbody></table>
+        <div id="expenseEmpty" class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><h3>No transactions yet</h3><p>Click "Add Transaction" to record your first entry</p></div>
+      </div>
+    </div>
+
+    <!-- ═══════ PROPERTIES ═══════ -->
+    <div class="page" id="page-properties">
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Total Properties</div><div class="metric-value" id="propTotal">0</div><div class="metric-sub">Add your first property</div></div>
+        <div class="metric-card"><div class="metric-label">Total Units</div><div class="metric-value" id="propUnits">0</div><div class="metric-sub">Across all properties</div></div>
+        <div class="metric-card"><div class="metric-label">Monthly Rent Roll</div><div class="metric-value" id="propRentRoll" style="color:var(--accent)">£0</div><div class="metric-sub">Expected monthly income</div></div>
+        <div class="metric-card"><div class="metric-label">Vacancy</div><div class="metric-value" id="propVacancy">0%</div><div class="metric-sub">Current vacancy rate</div></div>
+      </div>
+      <div class="filter-bar">
+        <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" class="search-input" placeholder="Search properties..." id="propSearch" oninput="renderProperties()"></div>
+        <button class="topbar-btn primary" onclick="openModal('property')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Add Property</button>
+      </div>
+      <div class="property-grid" id="propertyGrid"></div>
+      <div id="propertyEmpty" class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><h3>No properties yet</h3><p>Add your first property to get started</p><button class="btn primary" onclick="openModal('property')" style="margin-top:4px">Add Property</button></div>
+    </div>
+
+    <!-- ═══════ TENANTS ═══════ -->
+    <div class="page" id="page-tenants">
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Active Tenants</div><div class="metric-value" id="tenantTotal">0</div><div class="metric-sub">Add your first tenant</div></div>
+        <div class="metric-card"><div class="metric-label">Monthly Rent Due</div><div class="metric-value" id="tenantRent" style="color:var(--accent)">£0</div><div class="metric-sub">From active leases</div></div>
+        <div class="metric-card"><div class="metric-label">Security Deposits</div><div class="metric-value" id="tenantDeposits">£0</div><div class="metric-sub">Held</div></div>
+        <div class="metric-card"><div class="metric-label">Expiring Soon</div><div class="metric-value" id="tenantExpiring" style="color:var(--amber)">0</div><div class="metric-sub">Within 60 days</div></div>
+      </div>
+      <div class="filter-bar">
+        <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" class="search-input" placeholder="Search tenants..." id="tenantSearch" oninput="renderTenants()"></div>
+        <button class="topbar-btn primary" onclick="openModal('tenant')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Add Tenant</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="data-table"><thead><tr>
+          <th>Tenant</th><th>Property / Unit</th><th>Lease Period</th><th style="text-align:right">Monthly Rent</th><th style="text-align:right">Deposit</th><th>Status</th><th style="width:50px"></th>
+        </tr></thead><tbody id="tenantTableBody"></tbody></table>
+        <div id="tenantEmpty" class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg><h3>No tenants yet</h3><p>Add tenants and their lease information</p><button class="btn primary" onclick="openModal('tenant')" style="margin-top:4px">Add Tenant</button></div>
+      </div>
+    </div>
+
+    <!-- ═══════ MAINTENANCE ═══════ -->
+    <div class="page" id="page-maintenance">
+      <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-label">Open Requests</div><div class="metric-value" id="maintOpen">0</div><div class="metric-sub">No open requests</div></div>
+        <div class="metric-card"><div class="metric-label">Critical</div><div class="metric-value" id="maintCritical" style="color:var(--red)">0</div><div class="metric-sub">High priority items</div></div>
+        <div class="metric-card"><div class="metric-label">Completed</div><div class="metric-value" id="maintDone" style="color:var(--accent)">0</div><div class="metric-sub">Resolved tasks</div></div>
+        <div class="metric-card"><div class="metric-label">Est. Total Cost</div><div class="metric-value" id="maintCost">£0</div><div class="metric-sub">Open request estimates</div></div>
+      </div>
+      <div class="filter-bar">
+        <div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="text" class="search-input" placeholder="Search requests..." id="maintSearch" oninput="renderMaintenance()"></div>
+        <button class="topbar-btn primary" onclick="openModal('maintenance')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>New Request</button>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Maintenance Requests</div></div>
+          <table class="data-table"><thead><tr><th>Request</th><th>Property</th><th>Priority</th><th>Status</th><th style="text-align:right">Est. Cost</th><th style="width:50px"></th></tr></thead>
+          <tbody id="maintTableBody"></tbody></table>
+          <div id="maintEmpty" class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><h3>No requests</h3><p>Create a maintenance request to track work</p></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Compliance Checklist</div></div>
+          <div id="complianceChecklist">
+            <div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><h3>No checklist items</h3><p>Add compliance and safety checks</p><button class="btn primary" onclick="openModal('checklist')" style="margin-top:4px">Add Item</button></div>
+          </div>
+          <div style="margin-top:12px;text-align:right" id="addChecklistBtnWrap" style="display:none"><button class="btn" onclick="openModal('checklist')">+ Add Check</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ SETTINGS ═══════ -->
+    <div class="page" id="page-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Account Settings</div></div>
+          <div class="form-group"><label class="form-label">Full Name</label><input type="text" class="form-input" id="settingsName" placeholder="Your name"></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="settingsEmail" placeholder="you@email.com"></div>
+          <div class="form-group"><label class="form-label">Company Name</label><input type="text" class="form-input" id="settingsCompany" placeholder="Your company"></div>
+          <div style="display:flex;gap:8px;margin-top:20px"><button class="btn primary" onclick="showToast('Settings saved','success')">Save Changes</button><button class="btn">Cancel</button></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Security</div></div>
+          <div class="settings-section">
+            <div class="settings-row"><div><div class="settings-row-label">Multi-Factor Authentication</div><div class="settings-row-sub">TOTP via authenticator app</div></div><span class="status active"><span class="status-dot"></span>Enabled</span></div>
+            <div class="settings-row"><div><div class="settings-row-label">Data Encryption</div><div class="settings-row-sub">AES-256 encryption at rest via pgcrypto</div></div><span class="status active"><span class="status-dot"></span>Active</span></div>
+            <div class="settings-row"><div><div class="settings-row-label">Row-Level Security</div><div class="settings-row-sub">All queries filtered by authenticated user_id</div></div><span class="status active"><span class="status-dot"></span>Enforced</span></div>
+            <div class="settings-row"><div><div class="settings-row-label">Session Timeout</div><div class="settings-row-sub">Automatic logout after inactivity</div></div><select class="form-select" style="width:auto"><option>30 min</option><option selected>1 hour</option><option>4 hours</option></select></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+<!-- EXPENSE -->
+<div class="modal-overlay" id="modal-expense">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Transaction</div><button class="modal-close" onclick="closeModal('expense')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label class="form-label">Type</label><select class="form-select" id="expType"><option value="expense">Expense</option><option value="income">Income</option></select></div><div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="expDate"></div></div>
+      <div class="form-group"><label class="form-label">Description</label><input type="text" class="form-input" id="expDesc" placeholder="e.g., Plumbing repair, Rent payment"></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Amount (£)</label><input type="number" class="form-input" id="expAmount" placeholder="0.00" step="0.01"></div><div class="form-group"><label class="form-label">Category</label><select class="form-select" id="expCategory"><option>Maintenance</option><option>Insurance</option><option>Property Tax</option><option>Mortgage</option><option>Utilities</option><option>Management Fees</option><option>Rent Income</option><option>Other</option></select></div></div>
+      <div class="form-group"><label class="form-label">Property</label><select class="form-select" id="expProperty"><option value="">— No properties added —</option></select></div>
+      <div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="expNotes" placeholder="Optional notes..."></textarea></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('expense')">Cancel</button><button class="btn primary" onclick="saveExpense()">Save Transaction</button></div>
+  </div>
+</div>
+
+<!-- PROPERTY -->
+<div class="modal-overlay" id="modal-property">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Property</div><button class="modal-close" onclick="closeModal('property')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Property Name</label><input type="text" class="form-input" id="propName" placeholder="e.g., 22 Elm Street"></div>
+      <div class="form-group"><label class="form-label">Address</label><input type="text" class="form-input" id="propAddr" placeholder="Full address"></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Total Units</label><input type="number" class="form-input" id="propUnitCount" placeholder="1" min="1" value="1"></div><div class="form-group"><label class="form-label">Monthly Rent (£)</label><input type="number" class="form-input" id="propRent" placeholder="0" step="0.01"></div></div>
+      <div class="form-group"><label class="form-label">Property Type</label><select class="form-select" id="propType"><option>Apartment</option><option>House</option><option>Flat</option><option>Commercial</option><option>HMO</option></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('property')">Cancel</button><button class="btn primary" onclick="saveProperty()">Add Property</button></div>
+  </div>
+</div>
+
+<!-- TENANT -->
+<div class="modal-overlay" id="modal-tenant">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Tenant</div><button class="modal-close" onclick="closeModal('tenant')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-row"><div class="form-group"><label class="form-label">First Name</label><input type="text" class="form-input" id="tenFirst" placeholder="First name"></div><div class="form-group"><label class="form-label">Last Name</label><input type="text" class="form-input" id="tenLast" placeholder="Last name"></div></div>
+      <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="tenEmail" placeholder="tenant@email.com"></div>
+      <div class="form-group"><label class="form-label">Property / Unit</label><select class="form-select" id="tenProperty"><option value="">— No properties added —</option></select></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Lease Start</label><input type="date" class="form-input" id="tenStart"></div><div class="form-group"><label class="form-label">Lease End</label><input type="date" class="form-input" id="tenEnd"></div></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Monthly Rent (£)</label><input type="number" class="form-input" id="tenRent" placeholder="0" step="0.01"></div><div class="form-group"><label class="form-label">Security Deposit (£)</label><input type="number" class="form-input" id="tenDeposit" placeholder="0" step="0.01"></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('tenant')">Cancel</button><button class="btn primary" onclick="saveTenant()">Add Tenant</button></div>
+  </div>
+</div>
+
+<!-- MAINTENANCE -->
+<div class="modal-overlay" id="modal-maintenance">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">New Maintenance Request</div><button class="modal-close" onclick="closeModal('maintenance')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Title</label><input type="text" class="form-input" id="maintTitle" placeholder="e.g., Boiler repair"></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Property</label><select class="form-select" id="maintProperty"><option value="">— No properties added —</option></select></div><div class="form-group"><label class="form-label">Priority</label><select class="form-select" id="maintPriority"><option>Critical</option><option>Preventative</option><option>Routine</option></select></div></div>
+      <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" id="maintDesc" placeholder="Describe the issue..."></textarea></div>
+      <div class="form-group"><label class="form-label">Estimated Cost (£)</label><input type="number" class="form-input" id="maintEstCost" placeholder="0" step="0.01"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('maintenance')">Cancel</button><button class="btn primary" onclick="saveMaintenance()">Create Request</button></div>
+  </div>
+</div>
+
+<!-- CHECKLIST -->
+<div class="modal-overlay" id="modal-checklist">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Compliance Check</div><button class="modal-close" onclick="closeModal('checklist')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Check Name</label><input type="text" class="form-input" id="checkTitle" placeholder="e.g., Gas Safety Certificate"></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Property</label><select class="form-select" id="checkProperty"><option value="">All Properties</option></select></div><div class="form-group"><label class="form-label">Priority</label><select class="form-select" id="checkPriority"><option>Critical</option><option>Preventative</option><option>Routine</option></select></div></div>
+      <div class="form-group"><label class="form-label">Due Date</label><input type="date" class="form-input" id="checkDue"></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('checklist')">Cancel</button><button class="btn primary" onclick="saveChecklist()">Add Check</button></div>
+  </div>
+</div>
+
+<!-- ACCOUNT -->
+<div class="modal-overlay" id="modal-account">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">Add Account</div><button class="modal-close" onclick="closeModal('account')"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Account / Portfolio Name</label><input type="text" class="form-input" id="accName" placeholder="e.g., London Portfolio"></div>
+      <div class="form-group"><label class="form-label">Role</label><select class="form-select" id="accRole"><option>Owner</option><option>Manager</option><option>Accountant</option><option>Viewer</option></select></div>
+    </div>
+    <div class="modal-footer"><button class="btn" onclick="closeModal('account')">Cancel</button><button class="btn primary" onclick="saveAccount()">Create Account</button></div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ════════════════════════════
+// STATE — per account
+// ════════════════════════════
+const gradients = [
+  'linear-gradient(135deg,#667eea,#764ba2)','linear-gradient(135deg,#f093fb,#f5576c)',
+  'linear-gradient(135deg,#4facfe,#00f2fe)','linear-gradient(135deg,#43e97b,#38f9d7)',
+  'linear-gradient(135deg,#fa709a,#fee140)','linear-gradient(135deg,#a18cd1,#fbc2eb)',
+];
+
+let accounts = [{ id: 0, name: 'Personal Portfolio', role: 'Owner', color: gradients[0], initial: 'P' }];
+let activeAccountId = 0;
+let nextAccountId = 1;
+
+function getStore() {
+  return accounts.find(a => a.id === activeAccountId);
+}
+function getData() {
+  const acc = getStore();
+  if (!acc._data) acc._data = { expenses: [], properties: [], tenants: [], maintenance: [], checklist: [], activity: [] };
+  return acc._data;
+}
+
+// ════════════════════════════
+// NAVIGATION
+// ════════════════════════════
+function navigateTo(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const navEl = document.querySelector('.nav-item[data-page="' + page + '"]');
+  if (navEl) navEl.classList.add('active');
+  const titles = { dashboard:'Dashboard', expenses:'Expenses & Income', properties:'Properties', tenants:'Tenants & Leases', maintenance:'Maintenance', settings:'Settings' };
+  document.getElementById('pageTitle').textContent = titles[page] || page;
+}
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('collapsed'); }
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? '' : 'dark');
+  document.getElementById('themeLabel').textContent = isDark ? 'Dark' : 'Light';
+  document.getElementById('themeIcon').innerHTML = isDark ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' : '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+  rebuildCharts();
+}
+
+function switchTab(el) { el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); }
+
+// ════════════════════════════
+// MODALS / TOAST
+// ════════════════════════════
+function openModal(type) { document.getElementById('modal-' + type).classList.add('visible'); refreshPropertySelects(); }
+function closeModal(type) { document.getElementById('modal-' + type).classList.remove('visible'); }
+document.querySelectorAll('.modal-overlay').forEach(o => { o.addEventListener('click', e => { if (e.target === o) o.classList.remove('visible'); }); });
+
+function showToast(msg, type) {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type === 'success' ? ' success' : '');
+  t.innerHTML = (type === 'success' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>') + msg;
+  c.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('visible'));
+  setTimeout(() => { t.classList.remove('visible'); setTimeout(() => t.remove(), 300); }, 3000);
+}
+
+// ════════════════════════════
+// ACCOUNT SWITCHER
+// ════════════════════════════
+function toggleAccountDropdown() {
+  document.getElementById('accountDropdown').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('.account-switcher')) document.getElementById('accountDropdown').classList.remove('open');
+});
+
+function renderAccountList() {
+  const list = document.getElementById('accountList');
+  list.innerHTML = accounts.map(a => `
+    <div class="account-option ${a.id === activeAccountId ? 'active' : ''}" onclick="switchAccount(${a.id})">
+      <div class="account-avatar" style="background:${a.color};width:28px;height:28px;font-size:11px">${a.initial}</div>
+      <div class="account-info"><div class="account-name">${a.name}</div><div class="account-role">${a.role}</div></div>
+      <div class="account-option-check"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+    </div>
+  `).join('');
+}
+
+function switchAccount(id) {
+  activeAccountId = id;
+  const acc = getStore();
+  document.getElementById('activeAccountName').textContent = acc.name;
+  document.getElementById('activeAccountRole').textContent = acc.role;
+  document.getElementById('activeAccountAvatar').textContent = acc.initial;
+  document.getElementById('activeAccountAvatar').style.background = acc.color;
+  document.getElementById('topAvatar').textContent = acc.initial;
+  document.getElementById('topAvatar').style.background = acc.color;
+  document.getElementById('accountDropdown').classList.remove('open');
+  renderAccountList();
+  refreshAll();
+  showToast('Switched to ' + acc.name, 'success');
+}
+
+function saveAccount() {
+  const name = document.getElementById('accName').value.trim();
+  const role = document.getElementById('accRole').value;
+  if (!name) { showToast('Please enter an account name', ''); return; }
+  const acc = { id: nextAccountId++, name, role, color: gradients[accounts.length % gradients.length], initial: name.charAt(0).toUpperCase() };
+  accounts.push(acc);
+  closeModal('account');
+  document.getElementById('accName').value = '';
+  renderAccountList();
+  showToast('Account "' + name + '" created', 'success');
+}
+
+// ════════════════════════════
+// PROPERTY SELECTS
+// ════════════════════════════
+function refreshPropertySelects() {
+  const d = getData();
+  const selects = ['expProperty','tenProperty','maintProperty','checkProperty'];
+  selects.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const val = el.value;
+    el.innerHTML = d.properties.length === 0
+      ? '<option value="">— No properties added —</option>'
+      : d.properties.map(p => '<option value="' + p.name + '">' + p.name + '</option>').join('');
+    if (id === 'checkProperty') el.insertAdjacentHTML('afterbegin', '<option value="">All Properties</option>');
+    el.value = val;
+  });
+}
+
+// ════════════════════════════
+// SAVE FUNCTIONS
+// ════════════════════════════
+function saveExpense() {
+  const d = getData();
+  const type = document.getElementById('expType').value;
+  const date = document.getElementById('expDate').value;
+  const desc = document.getElementById('expDesc').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const category = document.getElementById('expCategory').value;
+  const property = document.getElementById('expProperty').value;
+  if (!desc || isNaN(amount)) { showToast('Please fill in description and amount', ''); return; }
+  d.expenses.unshift({ date: date || new Date().toISOString().slice(0,10), desc, amount: type === 'expense' ? -Math.abs(amount) : Math.abs(amount), category, property: property || 'Unassigned', type });
+  addActivity((type === 'income' ? 'Income' : 'Expense') + ' recorded: ' + desc, type === 'income' ? 'green' : 'amber');
+  closeModal('expense');
+  ['expDate','expDesc','expAmount','expNotes'].forEach(id => document.getElementById(id).value = '');
+  refreshAll();
+  showToast('Transaction saved', 'success');
+}
+
+function saveProperty() {
+  const d = getData();
+  const name = document.getElementById('propName').value.trim();
+  const addr = document.getElementById('propAddr').value.trim();
+  const units = parseInt(document.getElementById('propUnitCount').value) || 1;
+  const rent = parseFloat(document.getElementById('propRent').value) || 0;
+  const type = document.getElementById('propType').value;
+  if (!name) { showToast('Please enter a property name', ''); return; }
+  d.properties.push({ name, addr, units, occupied: 0, rent, type, colorIdx: d.properties.length % 8 });
+  addActivity('Property added: ' + name, 'blue');
+  closeModal('property');
+  ['propName','propAddr','propRent'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('propUnitCount').value = '1';
+  refreshAll();
+  showToast('Property "' + name + '" added', 'success');
+}
+
+function saveTenant() {
+  const d = getData();
+  const first = document.getElementById('tenFirst').value.trim();
+  const last = document.getElementById('tenLast').value.trim();
+  const email = document.getElementById('tenEmail').value.trim();
+  const property = document.getElementById('tenProperty').value;
+  const start = document.getElementById('tenStart').value;
+  const end = document.getElementById('tenEnd').value;
+  const rent = parseFloat(document.getElementById('tenRent').value) || 0;
+  const deposit = parseFloat(document.getElementById('tenDeposit').value) || 0;
+  if (!first || !last) { showToast('Please enter tenant name', ''); return; }
+  d.tenants.push({ name: first + ' ' + last, email, property: property || 'Unassigned', start, end, rent, deposit });
+  const prop = d.properties.find(p => p.name === property);
+  if (prop && prop.occupied < prop.units) prop.occupied++;
+  addActivity('Tenant added: ' + first + ' ' + last, 'blue');
+  closeModal('tenant');
+  ['tenFirst','tenLast','tenEmail','tenRent','tenDeposit','tenStart','tenEnd'].forEach(id => document.getElementById(id).value = '');
+  refreshAll();
+  showToast('Tenant added', 'success');
+}
+
+function saveMaintenance() {
+  const d = getData();
+  const title = document.getElementById('maintTitle').value.trim();
+  const property = document.getElementById('maintProperty').value;
+  const priority = document.getElementById('maintPriority').value;
+  const desc = document.getElementById('maintDesc').value.trim();
+  const cost = parseFloat(document.getElementById('maintEstCost').value) || 0;
+  if (!title) { showToast('Please enter a title', ''); return; }
+  d.maintenance.push({ title, property: property || 'Unassigned', priority, desc, cost, status: 'Open' });
+  addActivity('Maintenance request: ' + title, priority === 'Critical' ? 'red' : 'amber');
+  closeModal('maintenance');
+  ['maintTitle','maintDesc','maintEstCost'].forEach(id => document.getElementById(id).value = '');
+  refreshAll();
+  showToast('Request created', 'success');
+}
+
+function saveChecklist() {
+  const d = getData();
+  const title = document.getElementById('checkTitle').value.trim();
+  const property = document.getElementById('checkProperty').value || 'All Properties';
+  const priority = document.getElementById('checkPriority').value;
+  const due = document.getElementById('checkDue').value;
+  if (!title) { showToast('Please enter a check name', ''); return; }
+  d.checklist.push({ title, property, priority, due, done: false });
+  closeModal('checklist');
+  ['checkTitle','checkDue'].forEach(id => document.getElementById(id).value = '');
+  refreshAll();
+  showToast('Checklist item added', 'success');
+}
+
+function addActivity(text, color) {
+  const d = getData();
+  d.activity.unshift({ text, color, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+  if (d.activity.length > 20) d.activity.pop();
+}
+
+// ════════════════════════════
+// DELETE FUNCTIONS
+// ════════════════════════════
+function deleteExpense(i) { getData().expenses.splice(i, 1); refreshAll(); showToast('Transaction deleted', ''); }
+function deleteProperty(i) { getData().properties.splice(i, 1); refreshAll(); showToast('Property removed', ''); }
+function deleteTenant(i) { getData().tenants.splice(i, 1); refreshAll(); showToast('Tenant removed', ''); }
+function deleteMaintenance(i) { getData().maintenance.splice(i, 1); refreshAll(); showToast('Request removed', ''); }
+
+// ════════════════════════════
+// RENDERERS
+// ════════════════════════════
+function renderExpenses() {
+  const d = getData();
+  const q = (document.getElementById('expenseSearch').value || '').toLowerCase();
+  const filtered = d.expenses.filter(e => !q || e.desc.toLowerCase().includes(q) || e.property.toLowerCase().includes(q) || e.category.toLowerCase().includes(q));
+  const tbody = document.getElementById('expenseTableBody');
+  const empty = document.getElementById('expenseEmpty');
+  if (d.expenses.length === 0) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = filtered.map((e, i) => `<tr>
+    <td style="white-space:nowrap">${e.date}</td>
+    <td><strong>${e.desc}</strong></td>
+    <td>${e.property}</td>
+    <td><span class="status ${e.type==='income'?'active':'warning'}"><span class="status-dot"></span>${e.category}</span></td>
+    <td style="text-align:right;font-weight:600;color:${e.amount>0?'var(--accent)':'var(--text)'}">${e.amount>0?'+':''}£${Math.abs(e.amount).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+    <td style="text-align:center"><button class="del-btn" onclick="event.stopPropagation();deleteExpense(${i})" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button></td>
+  </tr>`).join('');
+}
+
+let sortAsc = false;
+function sortExpenses() {
+  const d = getData();
+  sortAsc = !sortAsc;
+  d.expenses.sort((a, b) => sortAsc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+  renderExpenses();
+  showToast('Sorted ' + (sortAsc ? 'oldest first' : 'newest first'), '');
+}
+
+function renderProperties() {
+  const d = getData();
+  const q = (document.getElementById('propSearch').value || '').toLowerCase();
+  const filtered = d.properties.filter(p => !q || p.name.toLowerCase().includes(q) || p.addr.toLowerCase().includes(q));
+  const grid = document.getElementById('propertyGrid');
+  const empty = document.getElementById('propertyEmpty');
+  if (d.properties.length === 0) { grid.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = filtered.map((p, i) => `<div class="property-card">
+    <div class="property-img pcolor-${p.colorIdx}">
+      <div class="property-status-badge"><span class="status ${p.occupied >= p.units && p.units > 0 ? 'active' : 'warning'}"><span class="status-dot"></span>${p.occupied >= p.units && p.units > 0 ? 'Fully Occupied' : p.occupied + '/' + p.units + ' Occupied'}</span></div>
+    </div>
+    <div class="property-info">
+      <div style="display:flex;justify-content:space-between;align-items:start"><div><div class="property-name">${p.name}</div><div class="property-addr">${p.addr || 'No address'}</div></div><button class="del-btn" onclick="event.stopPropagation();deleteProperty(${i})" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div>
+      <div class="property-stats">
+        <div><div class="property-stat-label">Units</div><div class="property-stat-val">${p.units}</div></div>
+        <div><div class="property-stat-label">Monthly</div><div class="property-stat-val" style="color:var(--accent)">£${p.rent.toLocaleString()}</div></div>
+        <div><div class="property-stat-label">Type</div><div class="property-stat-val">${p.type}</div></div>
+      </div>
+    </div>
+  </div>`).join('');
+}
+
+function renderTenants() {
+  const d = getData();
+  const q = (document.getElementById('tenantSearch').value || '').toLowerCase();
+  const filtered = d.tenants.filter(t => !q || t.name.toLowerCase().includes(q) || t.property.toLowerCase().includes(q));
+  const tbody = document.getElementById('tenantTableBody');
+  const empty = document.getElementById('tenantEmpty');
+  if (d.tenants.length === 0) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  const today = new Date();
+  tbody.innerHTML = filtered.map((t, i) => {
+    const endDate = t.end ? new Date(t.end) : null;
+    const daysLeft = endDate ? Math.ceil((endDate - today) / 86400000) : null;
+    const status = !endDate ? 'active' : daysLeft < 0 ? 'critical' : daysLeft < 60 ? 'warning' : 'active';
+    const statusLabel = !endDate ? 'Active' : daysLeft < 0 ? 'Expired' : daysLeft < 60 ? 'Expiring' : 'Active';
+    return `<tr>
+      <td><strong>${t.name}</strong><br><span style="font-size:11px;color:var(--text-muted)">${t.email || '—'}</span></td>
+      <td>${t.property}</td>
+      <td>${t.start || '—'} → ${t.end || '—'}</td>
+      <td style="text-align:right">£${t.rent.toLocaleString()}</td>
+      <td style="text-align:right">£${t.deposit.toLocaleString()}</td>
+      <td><span class="status ${status}"><span class="status-dot"></span>${statusLabel}</span></td>
+      <td style="text-align:center"><button class="del-btn" onclick="event.stopPropagation();deleteTenant(${i})" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMaintenance() {
+  const d = getData();
+  const q = (document.getElementById('maintSearch').value || '').toLowerCase();
+  const open = d.maintenance.filter(m => m.status === 'Open');
+  const filtered = open.filter(m => !q || m.title.toLowerCase().includes(q) || m.property.toLowerCase().includes(q));
+  const tbody = document.getElementById('maintTableBody');
+  const empty = document.getElementById('maintEmpty');
+  if (open.length === 0) { tbody.innerHTML = ''; empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = filtered.map((m, i) => {
+    const realIdx = d.maintenance.indexOf(m);
+    return `<tr>
+      <td><strong>${m.title}</strong>${m.desc ? '<br><span style="font-size:11px;color:var(--text-muted)">' + m.desc.slice(0,40) + '</span>' : ''}</td>
+      <td>${m.property}</td>
+      <td><span class="tag ${m.priority.toLowerCase()}">${m.priority}</span></td>
+      <td><span class="status warning"><span class="status-dot"></span>Open</span></td>
+      <td style="text-align:right">£${m.cost.toLocaleString()}</td>
+      <td><button class="del-btn" title="Complete" onclick="event.stopPropagation();completeMaint(${realIdx})" style="color:var(--accent)"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function completeMaint(i) {
+  getData().maintenance[i].status = 'Completed';
+  refreshAll();
+  showToast('Marked as completed', 'success');
+}
+
+function renderChecklist() {
+  const d = getData();
+  const el = document.getElementById('complianceChecklist');
+  const wrap = document.getElementById('addChecklistBtnWrap');
+  if (d.checklist.length === 0) {
+    el.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><h3>No checklist items</h3><p>Add compliance and safety checks</p><button class="btn primary" onclick="openModal(\'checklist\')" style="margin-top:4px">Add Item</button></div>';
+    if (wrap) wrap.style.display = 'none';
+    return;
+  }
+  if (wrap) wrap.style.display = '';
+  el.innerHTML = d.checklist.map((c, i) => `<div class="checklist-item ${c.done ? 'completed' : ''}" onclick="toggleCheck(${i})">
+    <div class="check-box ${c.done ? 'checked' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>
+    <div class="checklist-info">
+      <div class="checklist-title">${c.title} — ${c.property}</div>
+      <div class="checklist-meta"><span class="tag ${c.priority.toLowerCase()}" style="margin-right:6px">${c.priority}</span>${c.due ? 'Due ' + c.due : 'No due date'}</div>
+    </div>
+    <button class="del-btn" onclick="event.stopPropagation();deleteCheck(${i})" title="Delete"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button>
+  </div>`).join('');
+}
+
+function toggleCheck(i) {
+  const d = getData();
+  d.checklist[i].done = !d.checklist[i].done;
+  renderChecklist();
+  showToast(d.checklist[i].done ? 'Marked complete' : 'Unmarked', d.checklist[i].done ? 'success' : '');
+}
+function deleteCheck(i) { getData().checklist.splice(i, 1); renderChecklist(); showToast('Item removed', ''); }
+
+function renderActivity() {
+  const d = getData();
+  const el = document.getElementById('activityFeed');
+  if (d.activity.length === 0) { el.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><h3>No activity yet</h3><p>Actions you take will appear here</p></div>'; return; }
+  const icons = { green: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>', blue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>', amber: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>', red: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' };
+  el.innerHTML = d.activity.slice(0, 8).map(a => `<div class="activity-item"><div class="activity-icon ${a.color}">${icons[a.color] || icons.blue}</div><div class="activity-text"><div>${a.text}</div><div class="activity-time">${a.time}</div></div></div>`).join('');
+}
+
+// ════════════════════════════
+// DASHBOARD METRICS
+// ════════════════════════════
+function updateDashboard() {
+  const d = getData();
+  const income = d.expenses.filter(e => e.type === 'income').reduce((s, e) => s + Math.abs(e.amount), 0);
+  const expenses = d.expenses.filter(e => e.type === 'expense').reduce((s, e) => s + Math.abs(e.amount), 0);
+  const openTasks = d.maintenance.filter(m => m.status === 'Open').length;
+  document.getElementById('dashRevenue').textContent = '£' + income.toLocaleString();
+  document.getElementById('dashRevenueSub').textContent = income > 0 ? d.expenses.filter(e => e.type === 'income').length + ' income entries' : 'No income recorded yet';
+  document.getElementById('dashExpenses').textContent = '£' + expenses.toLocaleString();
+  document.getElementById('dashExpensesSub').textContent = expenses > 0 ? d.expenses.filter(e => e.type === 'expense').length + ' expense entries' : 'No expenses recorded yet';
+  document.getElementById('dashProperties').textContent = d.properties.length;
+  document.getElementById('dashPropertiesSub').textContent = d.properties.length > 0 ? d.properties.reduce((s, p) => s + p.units, 0) + ' total units' : 'Add your first property';
+  document.getElementById('dashTasks').textContent = openTasks;
+  document.getElementById('dashTasksSub').textContent = openTasks > 0 ? d.maintenance.filter(m => m.status === 'Open' && m.priority === 'Critical').length + ' critical' : 'No maintenance requests';
+
+  // Expense page metrics
+  document.getElementById('expNet').textContent = '£' + (income - expenses).toLocaleString();
+  document.getElementById('expIncome').textContent = '£' + income.toLocaleString();
+  document.getElementById('expExpenses').textContent = '£' + expenses.toLocaleString();
+  document.getElementById('expCount').textContent = d.expenses.length;
+
+  // Property metrics
+  const totalUnits = d.properties.reduce((s, p) => s + p.units, 0);
+  const occupiedUnits = d.properties.reduce((s, p) => s + p.occupied, 0);
+  const rentRoll = d.properties.reduce((s, p) => s + p.rent, 0);
+  document.getElementById('propTotal').textContent = d.properties.length;
+  document.getElementById('propUnits').textContent = totalUnits;
+  document.getElementById('propRentRoll').textContent = '£' + rentRoll.toLocaleString();
+  document.getElementById('propVacancy').textContent = totalUnits > 0 ? Math.round((1 - occupiedUnits / totalUnits) * 100) + '%' : '0%';
+
+  // Tenant metrics
+  document.getElementById('tenantTotal').textContent = d.tenants.length;
+  document.getElementById('tenantRent').textContent = '£' + d.tenants.reduce((s, t) => s + t.rent, 0).toLocaleString();
+  document.getElementById('tenantDeposits').textContent = '£' + d.tenants.reduce((s, t) => s + t.deposit, 0).toLocaleString();
+  const today = new Date();
+  document.getElementById('tenantExpiring').textContent = d.tenants.filter(t => { if (!t.end) return false; const diff = Math.ceil((new Date(t.end) - today) / 86400000); return diff >= 0 && diff <= 60; }).length;
+
+  // Maintenance metrics
+  const openMaint = d.maintenance.filter(m => m.status === 'Open');
+  document.getElementById('maintOpen').textContent = openMaint.length;
+  document.getElementById('maintCritical').textContent = openMaint.filter(m => m.priority === 'Critical').length;
+  document.getElementById('maintDone').textContent = d.maintenance.filter(m => m.status === 'Completed').length;
+  document.getElementById('maintCost').textContent = '£' + openMaint.reduce((s, m) => s + m.cost, 0).toLocaleString();
+
+  // Badges
+  const propBadge = document.getElementById('propBadge');
+  if (d.properties.length > 0) { propBadge.textContent = d.properties.length; propBadge.style.display = ''; } else { propBadge.style.display = 'none'; }
+  const maintBadge = document.getElementById('maintBadge');
+  if (openMaint.length > 0) { maintBadge.textContent = openMaint.length; maintBadge.style.display = ''; } else { maintBadge.style.display = 'none'; }
+}
+
+// ════════════════════════════
+// CHARTS
+// ════════════════════════════
+let cashflowChart, donutChart;
+function cc(alpha) {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'rgba(255,255,255,' + alpha + ')' : 'rgba(0,0,0,' + alpha + ')';
+}
+
+function rebuildCharts() {
+  if (cashflowChart) cashflowChart.destroy();
+  if (donutChart) donutChart.destroy();
+  const d = getData();
+
+  // Build monthly data from expenses
+  const months = [];
+  const incomeByMonth = {};
+  const expByMonth = {};
+  const now = new Date();
+  for (let i = 5; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = dt.toISOString().slice(0, 7);
+    months.push(dt.toLocaleString('default', { month: 'short' }));
+    incomeByMonth[key] = 0;
+    expByMonth[key] = 0;
+  }
+  d.expenses.forEach(e => {
+    const key = e.date.slice(0, 7);
+    if (e.type === 'income' && incomeByMonth[key] !== undefined) incomeByMonth[key] += Math.abs(e.amount);
+    if (e.type === 'expense' && expByMonth[key] !== undefined) expByMonth[key] += Math.abs(e.amount);
+  });
+
+  cashflowChart = new Chart(document.getElementById('cashflowChart'), {
+    type: 'line',
+    data: {
+      labels: months,
+      datasets: [
+        { label: 'Income', data: Object.values(incomeByMonth), borderColor: 'rgba(5,150,105,0.7)', backgroundColor: 'rgba(5,150,105,0.06)', fill: true, tension: 0.4, pointRadius: 3, borderWidth: 2 },
+        { label: 'Expenses', data: Object.values(expByMonth), borderColor: cc(0.4), backgroundColor: cc(0.04), fill: true, tension: 0.4, pointRadius: 3, borderWidth: 2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, position: 'top', labels: { boxWidth: 12, padding: 16, font: { size: 12 }, color: cc(0.5) } } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: cc(0.06) }, ticks: { color: cc(0.4), font: { size: 11 }, callback: v => '£' + v.toLocaleString() } },
+        x: { grid: { display: false }, ticks: { color: cc(0.4), font: { size: 11 } } }
+      }
+    }
+  });
+
+  // Donut
+  const catTotals = {};
+  d.expenses.filter(e => e.type === 'expense').forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + Math.abs(e.amount); });
+  const donutWrap = document.getElementById('donutWrap');
+  const donutEmpty = document.getElementById('donutEmpty');
+  if (Object.keys(catTotals).length === 0) {
+    donutWrap.style.display = 'none'; donutEmpty.style.display = '';
+  } else {
+    donutWrap.style.display = ''; donutEmpty.style.display = 'none';
+    const alphas = [0.55, 0.42, 0.32, 0.22, 0.14, 0.08, 0.65, 0.5];
+    donutChart = new Chart(document.getElementById('expenseDonut'), {
+      type: 'doughnut',
+      data: {
+        labels: Object.keys(catTotals),
+        datasets: [{ data: Object.values(catTotals), backgroundColor: Object.keys(catTotals).map((_, i) => cc(alphas[i % alphas.length])), borderWidth: 0 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, padding: 12, font: { size: 12 }, color: cc(0.5) } } } }
+    });
+  }
+}
+
+// ════════════════════════════
+// REFRESH ALL
+// ════════════════════════════
+function refreshAll() {
+  renderExpenses();
+  renderProperties();
+  renderTenants();
+  renderMaintenance();
+  renderChecklist();
+  renderActivity();
+  updateDashboard();
+  rebuildCharts();
+  refreshPropertySelects();
+}
+
+// ════════════════════════════
+// INIT
+// ════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('expDate').value = new Date().toISOString().slice(0, 10);
+  renderAccountList();
+  refreshAll();
+});
+</script>
+</body>
+</html>
